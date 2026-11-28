@@ -46,6 +46,13 @@
       "description": "Photos of life on Earth from the Global Biodiversity Information Facility: field observations, herbarium sheets, museum specimens and fossils, through the official GBIF API. No key needed.",
       "version": "1.0.0",
       "minDegoogVersion": "1.1.0"
+    },
+    {
+      "path": "engines/inaturalist-images",
+      "name": "iNaturalist",
+      "description": "Species photos from iNaturalist observations, with taxon names, observer and research-grade info, on the Images tab or with !nat.",
+      "version": "1.0.0",
+      "minDegoogVersion": "1.1.0"
     }
   ],
   "themes": [
