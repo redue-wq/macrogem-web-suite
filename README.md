@@ -40,6 +40,14 @@ Photos of life on Earth from the Global Biodiversity Information Facility: field
     <img width="400" src="./engines/gbif-images/screenshots/1.webp" />
 </div>
 
+## iNaturalist — `engines/inaturalist-images`
+
+Species photos from iNaturalist observations, with taxon names, observer and research-grade info, on the Images tab or with `!nat`. No key needed.
+
+<div align="center">
+    <img width="400" src="./engines/inaturalist-images/screenshots/1.webp" />
+</div>
+
 ## Bong — `themes/bong`
 
 - Bong theme.
