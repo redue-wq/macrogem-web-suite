@@ -139,7 +139,12 @@
     if (!cfg) return;
     if (ranked !== cur.search) {
       ranked = cur.search;
-      api.setRanking(ID, { hidden: (r) => !keep(r, (api.current() || {}).query || q) });
+      api.setRanking(ID, {
+        hidden: (r) => !keep(r, (api.current() || {}).query || q),
+        // Streaming places fast engines first; keep the server's score order
+        // after hiding gated engines so later, higher-scored results can rise.
+        compare: (a, b) => b.score - a.score,
+      });
     }
     const gated = Object.keys(cfg.engines).length > 0;
     if (gated && !verdicts.has(q)) {
