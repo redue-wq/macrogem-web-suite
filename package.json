@@ -61,6 +61,13 @@
       "description": "Species photos from iNaturalist observations, with taxon names, observer and research-grade info, on the Images tab or with !nat.",
       "version": "1.0.0",
       "minDegoogVersion": "1.1.0"
+    },
+    {
+      "path": "engines/pexels-images",
+      "name": "Pexels",
+      "description": "Stock photos from Pexels on the Images tab or with !pexels. Photographer credit and a link back to Pexels on every result; requires a free API key from pexels.com/api.",
+      "version": "1.0.0",
+      "minDegoogVersion": "1.1.0"
     }
   ],
   "themes": [

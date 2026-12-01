@@ -56,6 +56,10 @@ Species photos from iNaturalist observations, with taxon names, observer and res
     <img width="400" src="./engines/inaturalist-images/screenshots/1.webp" />
 </div>
 
+## Pexels — `engines/pexels-images`
+
+Stock photos from Pexels on the Images tab or with `!pexels`. Requires a free API key from [pexels.com/api](https://www.pexels.com/api/), entered in Settings > Engines > Pexels. Settings for orientation, minimum size, results per page and lightbox image size. Every result credits the photographer and links back to its Pexels page, as asked by the Pexels API guidelines.
+
 ## Bong — `themes/bong`
 
 - Bong theme.
