@@ -24,6 +24,14 @@ When a query matches a taxon in the Catalogue of Life (GBIF's primary taxonomy),
     <img width="700" src="./plugins/taxonomy-panel/screenshots/1.webp" />
 </div>
 
+## Domain Groups — `plugins/domain-groups`
+
+Google-style grouping of web results. Results from the same site are shown together under the best-ranked one as compact rows (title, one-line snippet, chevron), and anything over the cap collapses into a "More results from site »" link that re-runs the search with `site:`. Grouping is visual only (CSS `order`), so it doesn't fight degoog's streaming updates. Max rows per site and a never-group list are settings.
+
+<div align="center">
+    <img width="700" src="./plugins/domain-groups/screenshots/1.webp" />
+</div>
+
 ## Marginalia — `engines/marginalia`
 
 Marginalia Search, the indie engine indexing the small, old and text-heavy web.

@@ -30,6 +30,14 @@
       "version": "1.0.0",
       "type": "command",
       "minDegoogVersion": "1.1.0"
+    },
+    {
+      "path": "plugins/domain-groups",
+      "name": "Domain Groups",
+      "description": "Google-style grouping of web results: results from the same site are shown together under the best one as compact rows, and the rest collapse into a \"More results from site\" link (a site: search). Grouping is visual only (CSS order), so it doesn't fight degoog's streaming updates.",
+      "version": "1.0.0",
+      "type": "command",
+      "minDegoogVersion": "1.1.0"
     }
   ],
   "engines": [

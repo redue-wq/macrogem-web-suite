@@ -1,0 +1,83 @@
+/* Domain groups: Google-style grouped rows. Classes and `order` are set by script.js.
+   Grouping is visual only: the list becomes a flex column and children are reordered with
+   CSS `order`, so the DOM order that degoog's streaming code relies on is never touched. */
+
+#results-list.hg-on {
+  display: flex;
+  flex-direction: column;
+}
+
+/* the first result of a group sits closer to its rows */
+#results-list .result-item.hg-has-kids {
+  margin-bottom: 10px;
+}
+
+/* over-the-cap results collapse into the "More results" link */
+#results-list .result-item.hg-hidden {
+  display: none;
+}
+
+/* grouped results: compact rows with a separator line and a chevron on the right */
+#results-list .result-item.hg-child {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border, rgba(128, 128, 128, 0.35));
+}
+
+#results-list .hg-child .result-body {
+  position: relative;
+  padding: 12px 40px 12px 0;
+}
+
+#results-list .hg-child .result-body::after {
+  content: "\203A";
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 24px;
+  line-height: 1;
+  color: var(--text-secondary, inherit);
+}
+
+/* last row of a group: closing line, then normal spacing before the next result */
+#results-list .result-item.hg-last {
+  margin-bottom: 28px;
+}
+
+#results-list .hg-last .result-body {
+  border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.35));
+}
+
+#results-list .hg-child .result-title {
+  font-size: 18px;
+}
+
+/* whole row is clickable: stretch the title link over the row body */
+#results-list .hg-child .result-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+#results-list .hg-child .result-snippet {
+  margin: 2px 0 0;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* rows show only title + one-line snippet */
+#results-list .hg-child .result-url-row,
+#results-list .hg-child .result-thumbnail-wrap,
+#results-list .hg-child .result-engines {
+  display: none;
+}
+
+/* "More results from site »" sits inside the last row, under its closing line */
+#results-list .hg-more {
+  display: block;
+  margin-top: 12px;
+  font-size: 14px;
+}
