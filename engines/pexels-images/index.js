@@ -44,13 +44,8 @@ export default class PexelsImagesEngine {
   }
 
   executeSearch = async (query, page = 1, _timeFilter, context) => {
-    if (!this.apiKey) {
-      throw this._fail(
-        "unavailable",
-        "Pexels needs an API key (Settings > Engines > Pexels).",
-        context,
-      );
-    }
+    // No key yet: stay quiet instead of showing an engine error on every search.
+    if (!this.apiKey) return [];
 
     const doFetch = context?.fetch ?? fetch;
     const url = buildSearchUrl(query, page, {
