@@ -31,10 +31,12 @@ const DEFAULT_TOPICS = [
 const DEFAULT_OTHER =
   "a city or country or landmark; a food or dish; a product or vehicle; a painting or artwork or drawing; a video game or fictional character; a person or clothing; a room, building or interior design; a landscape or beach or weather; a car; a smartphone or gadget; a movie or tv show; a celebrity or musician; a sports team or athlete; a name of a person or a politician; furniture; a logo or brand; an anime or cartoon character; a meme; a drink or cocktail; a famous building; a street or neighborhood; a flag or map; jewelry or fashion; a tool or machine; a school or office; best image search engines; linux latest version; how to do something in a programming language; cheese, yogurt, milk or butter; bread, pastry or cake; coffee, tea or a drink; a meal on a plate; a dessert or sweet; meat or seafood dish; a mountain or a plain";
 const DEFAULT_MARGIN = 0.05;
+const DEFAULT_MAX_WAIT_MS = 400;
 
 let groups = [];
 let engineGroup = {};
 let margin = DEFAULT_MARGIN;
+let maxWaitMs = DEFAULT_MAX_WAIT_MS;
 let extraBlocked = new Set();
 let blocked = new Set();
 let blockLoaded = false;
@@ -146,6 +148,13 @@ export default {
         "How much closer the best group must be than the runner-up before anything is hidden. Ambiguous words (python, apple, java) fall under this and show everything. Default 0.05.",
     },
     {
+      key: "maxWaitMs",
+      label: "Max wait before searching (ms)",
+      type: "number",
+      description:
+        "Topic engines (iNaturalist, NASA...) are left out of the search request itself when the query is clearly about something else, so they are not even called. The search waits at most this long for the classifier; if it is not ready in time the search goes out unchanged and off-topic results are hidden afterwards as before. 0 disables skipping (default 400).",
+    },
+    {
       key: "extraBlocked",
       label: "Extra blocked domains",
       type: "textarea",
@@ -212,6 +221,9 @@ export default {
     const m = parseFloat(settings?.margin);
     margin = Number.isFinite(m) && m >= 0 ? m : DEFAULT_MARGIN;
 
+    const w = parseInt(settings?.maxWaitMs, 10);
+    maxWaitMs = Number.isFinite(w) && w >= 0 ? w : DEFAULT_MAX_WAIT_MS;
+
     extraBlocked = new Set(
       String(settings?.extraBlocked || "")
         .split(/[\n,]/)
@@ -230,6 +242,7 @@ export default {
           groups,
           engines: engineGroup,
           margin,
+          maxWaitMs,
           blocked: [...blocked, ...extraBlocked],
         });
       },

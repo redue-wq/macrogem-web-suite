@@ -36,4 +36,10 @@ Pinned versions: transformers.js 4.3.2, onnxruntime-web 1.31.0-dev.20260914
   against this group. Empty → built-in general-image default set.
 - **Confidence margin** — how much closer the best topic must be than the
   runner-up before anything is hidden (default 0.05).
+- **Max wait before searching (ms)** — when the query is clearly about another topic,
+  topic engines (iNaturalist, GBIF, NASA...) are left out of the search request, so they
+  are never called. The search waits at most this long for the classifier; if it isn't
+  ready, the search goes out unchanged and results are hidden afterwards as before.
+  `0` turns skipping off (default 400). The model is preloaded in the background, but
+  only after the Images tab has been used once.
 - **Extra blocked domains** — one per line, added to the bundled blocklist.
