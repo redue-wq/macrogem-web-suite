@@ -1,0 +1,51 @@
+export const SETTINGS_SCHEMA = [
+  {
+    key: "apiKey",
+    label: "API Key",
+    type: "password",
+    secret: true,
+    required: true,
+    placeholder: "Pixabay API key",
+    description: "Free API key from your Pixabay account — see pixabay.com/api/docs.",
+  },
+  {
+    key: "imageType",
+    label: "Image type",
+    type: "select",
+    options: ["photo", "illustration", "vector", "all"],
+    default: "photo",
+    description: "Photos, illustrations, vectors, or all of them (default: photo).",
+  },
+  {
+    key: "orientation",
+    label: "Orientation",
+    type: "select",
+    options: ["all", "horizontal", "vertical"],
+    default: "all",
+    description: "Only show wide or tall images (default: all).",
+  },
+  {
+    key: "safesearch",
+    label: "Safe search",
+    type: "select",
+    options: ["false", "true"],
+    default: "false",
+    description: "Only return images suitable for all ages (default: false).",
+  },
+  {
+    key: "perPage",
+    label: "Results per page",
+    type: "number",
+    default: "30",
+    description: "Images fetched per page, 3–200 (default 30).",
+  },
+  {
+    key: "fullImage",
+    label: "Full image",
+    type: "select",
+    options: ["large", "fullHD", "original"],
+    default: "large",
+    description:
+      "Image opened in the lightbox. large is 1280px and always available; fullHD and original need an approved Pixabay account and fall back to large otherwise.",
+  },
+];

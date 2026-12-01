@@ -63,9 +63,9 @@
       "minDegoogVersion": "1.1.0"
     },
     {
-      "path": "engines/pexels-images",
-      "name": "Pexels",
-      "description": "Stock photos from Pexels on the Images tab or with !pexels. Photographer credit and a link back to Pexels on every result; requires a free API key from pexels.com/api.",
+      "path": "engines/pixabay-images",
+      "name": "Pixabay",
+      "description": "Royalty-free images from Pixabay on the Images tab or with !pixabay. Contributor credit and a link back to Pixabay on every result; requires a free API key from your Pixabay account.",
       "version": "1.0.0",
       "minDegoogVersion": "1.1.0"
     }

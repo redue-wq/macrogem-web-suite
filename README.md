@@ -56,9 +56,9 @@ Species photos from iNaturalist observations, with taxon names, observer and res
     <img width="400" src="./engines/inaturalist-images/screenshots/1.webp" />
 </div>
 
-## Pexels — `engines/pexels-images`
+## Pixabay — `engines/pixabay-images`
 
-Stock photos from Pexels on the Images tab or with `!pexels`. Requires a free API key from [pexels.com/api](https://www.pexels.com/api/), entered in Settings > Engines > Pexels. Settings for orientation, minimum size, results per page and lightbox image size. Every result credits the photographer and links back to its Pexels page, as asked by the Pexels API guidelines.
+Royalty-free images from Pixabay on the Images tab or with `!pixabay`. Requires a free API key from your [Pixabay account](https://pixabay.com/api/docs/), entered in Settings > Engines > Pixabay. Settings for image type, orientation, safe search, results per page and lightbox image size. Every result credits the contributor and links back to its Pixabay page, as asked by the Pixabay API guidelines; responses are cached for 23 hours.
 
 ## Bong — `themes/bong`
 
