@@ -59,7 +59,11 @@ export const parseItems = (data, source, query) =>
 
       const id = observation?.id ?? observation?.uuid ?? "";
       const pageUrl = id ? `https://www.inaturalist.org/observations/${encodeURIComponent(id)}` : _sizeUrl(photo.url, "medium");
-      const thumb = _sizeUrl(photo.url, "square");
+      // The image grid renders thumbs at roughly 300px wide; the 75x75 square
+      // rendition is visibly blurry there (and gets stretched to 4:3). The
+      // medium rendition is ~500px and keeps the photo's native aspect ratio.
+      // The lightbox still opens the original.
+      const thumb = _sizeUrl(photo.url, "medium");
       const full = _sizeUrl(photo.url, "original");
 
       return {
