@@ -3,10 +3,11 @@
 // than guessing from the query, so it works on any language Wikipedia.
 // Wikimedia asks for a UA that identifies the app and a way to contact its maintainer.
 const UA = "degoog-wikipedia-slot/1.0 (https://github.com/redue-wq/macrogem-web-suite)";
-const CACHE_TTL_MS = 60 * 60 * 1000;
-const CACHE_MAX_ENTRIES = 100;
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // articles change rarely; the infobox request is slow
+const CACHE_MAX_ENTRIES = 100; // fallback map only, when degoog's cache isn't passed in
 
-const cache = new Map(); // host|title -> { at, summary, rows }
+const cache = new Map(); // fallback: key -> { at, summary, rows }
+let store = null; // degoog's shared cache (Valkey when enabled, memory otherwise)
 let template = "";
 let maxArticles = 1;
 let showInfobox = true;
@@ -66,7 +67,8 @@ const _articles = (results) => {
   return [...found.values()].slice(0, maxArticles);
 };
 
-const _get = (key) => {
+const _get = async (key) => {
+  if (store) return (await store.get(key)) ?? null;
   const e = cache.get(key);
   if (!e) return null;
   if (Date.now() - e.at > CACHE_TTL_MS) {
@@ -76,7 +78,8 @@ const _get = (key) => {
   return e;
 };
 
-const _set = (key, value) => {
+const _set = async (key, value) => {
+  if (store) return store.set(key, value);
   if (cache.size >= CACHE_MAX_ENTRIES) cache.delete(cache.keys().next().value);
   cache.set(key, { at: Date.now(), ...value });
 };
@@ -192,6 +195,9 @@ export const slot = {
 
   init(ctx) {
     template = ctx.template;
+    if (typeof ctx.useCache === "function") {
+      store = ctx.useCache("ext:redue-wikipedia-with-infobox:articles", CACHE_TTL_MS);
+    }
   },
 
   configure(settings) {
@@ -210,19 +216,21 @@ export const slot = {
     const cards = [];
 
     for (const { host, title, pageUrl } of _articles(context?.results)) {
-      const key = `${host}|${title.toLowerCase()}`;
-      let entry = _get(key);
+      // The infobox mode is part of the key, so an entry cached with the infobox off never
+      // stands in for one with it on (and vice versa).
+      const key = `${host}|${title.toLowerCase()}|${showInfobox ? "info" : "plain"}`;
+      let entry = await _get(key);
       if (!entry) {
         try {
           const [summary, rows] = await Promise.all([
             _summary(host, title, fetchFn),
-            _rows(host, title, fetchFn),
+            showInfobox ? _rows(host, title, fetchFn) : Promise.resolve([]),
           ]);
           if (!summary) continue;
           entry = { summary, rows: rows ?? [] };
           // Cache only a complete result. A throttled infobox request is retried on the next search
           // instead of being remembered as "no infobox" for the whole cache lifetime.
-          if (rows !== null) _set(key, entry);
+          if (rows !== null) await _set(key, entry);
         } catch {
           continue;
         }
