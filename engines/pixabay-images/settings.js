@@ -33,6 +33,15 @@ export const SETTINGS_SCHEMA = [
     description: "Only return images suitable for all ages (default: false).",
   },
   {
+    key: "hideAiImages",
+    label: "AI images",
+    type: "select",
+    options: ["hide", "show"],
+    default: "hide",
+    description:
+      "Hide images whose Pixabay tags say they are AI-generated (ai art, midjourney, stable diffusion...). Pixabay has no server-side AI filter, so this is a tag-based best effort. Default: hide.",
+  },
+  {
     key: "perPage",
     label: "Results per page",
     type: "number",

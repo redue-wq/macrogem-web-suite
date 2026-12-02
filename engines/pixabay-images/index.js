@@ -44,6 +44,7 @@ export default class PixabayImagesEngine {
   safesearch = "false";
   perPage = PAGE_SIZE;
   fullImage = "large";
+  hideAiImages = "hide";
 
   configure(settings) {
     const before = [this.apiKey, this.imageType, this.orientation, this.safesearch, this.perPage].join("|");
@@ -53,6 +54,9 @@ export default class PixabayImagesEngine {
     if (settings?.safesearch === "true" || settings?.safesearch === true) this.safesearch = "true";
     else if (settings?.safesearch === "false" || settings?.safesearch === false) this.safesearch = "false";
     if (FULL_IMAGES.includes(settings?.fullImage)) this.fullImage = settings.fullImage;
+    if (settings?.hideAiImages === "show" || settings?.hideAiImages === "hide") {
+      this.hideAiImages = settings.hideAiImages;
+    }
     const n = parseInt(settings?.perPage, 10);
     this.perPage = Number.isFinite(n)
       ? Math.min(Math.max(n, MIN_PAGE_SIZE), MAX_PAGE_SIZE)
@@ -85,7 +89,7 @@ export default class PixabayImagesEngine {
     });
 
     const cached = cachedData(url);
-    if (cached) return parseItems(cached, this.name, this.fullImage);
+    if (cached) return parseItems(cached, this.name, this.fullImage, this.hideAiImages === "hide");
 
     const doFetch = context?.fetch ?? fetch;
     try {
@@ -107,7 +111,7 @@ export default class PixabayImagesEngine {
         throw this._fail("parse-error", "Pixabay returned an unreadable response.", context);
       }
       remember(url, data);
-      return parseItems(data, this.name, this.fullImage);
+      return parseItems(data, this.name, this.fullImage, this.hideAiImages === "hide");
     } catch (e) {
       if (e?.name === "SentinelBreach" || e?.pixabayEngineError) throw e;
       return [];

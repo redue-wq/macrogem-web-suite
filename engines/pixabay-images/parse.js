@@ -25,9 +25,17 @@ const _tags = (hit) =>
         .join(", ")
     : "";
 
-export const parseItems = (data, source, fullImage = "large") =>
+// Pixabay's API has no AI-generated flag. Uploaders usually tag AI images
+// with the tool or with "ai", so filter on those tags as a best effort.
+const AI_TAG_RE =
+  /\b(?:ai|ai[-\s]?(?:art|image|generated|generator|generation|aigc)|artificial intelligence|generative(?:[-\s](?:art|image))?|midjourney|stable diffusion|dall[-\s]?e|diffusion|firefly|dreamina|sora|flux)\b/i;
+
+const _isAiTagged = (hit) => AI_TAG_RE.test(String(hit?.tags ?? ""));
+
+export const parseItems = (data, source, fullImage = "large", hideAi = true) =>
   (Array.isArray(data?.hits) ? data.hits : [])
     .map((hit) => {
+      if (hideAi && _isAiTagged(hit)) return null;
       const thumb = hit?.webformatURL || hit?.previewURL;
       const full = _fullImage(hit, fullImage);
       if (!thumb || !hit?.pageURL) return null;
