@@ -32,6 +32,14 @@
       "minDegoogVersion": "1.1.0"
     },
     {
+      "path": "plugins/wikipedia-slot",
+      "name": "Wikipedia Summary",
+      "description": "When results include a Wikipedia article, shows a Kagi-style summary card below them with the lead paragraph, image and infobox facts. No API key needed.",
+      "version": "1.0.0",
+      "type": "slot",
+      "minDegoogVersion": "1.1.0"
+    },
+    {
       "path": "plugins/domain-groups",
       "name": "Domain Groups",
       "description": "Google-style grouping of web results: results from the same site are shown together under the best one as compact rows, and the rest collapse into a \"More results from site\" link (a site: search). Grouping is visual only (CSS order), so it doesn't fight degoog's streaming updates.",
