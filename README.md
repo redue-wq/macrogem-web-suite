@@ -32,7 +32,7 @@ Google-style grouping of web results. Results from the same site are shown toget
     <img width="700" src="./plugins/domain-groups/screenshots/1.webp" />
 </div>
 
-## Wikipedia Summary — `plugins/wikipedia-slot`
+## Wikipedia with Infobox — `plugins/wikipedia-slot`
 
 When the results include a Wikipedia article, shows a Kagi-style knowledge-panel card near the top with the lead paragraph, image and infobox facts. No API key needed; settings for how many articles may produce a card, the image and the infobox.
 

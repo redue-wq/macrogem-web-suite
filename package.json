@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/wikipedia-slot",
-      "name": "Wikipedia Summary",
+      "name": "Wikipedia with Infobox",
       "description": "When results include a Wikipedia article, shows a Kagi-style knowledge-panel card near the top with the lead paragraph, image and infobox facts. No API key needed.",
       "version": "1.0.0",
       "type": "slot",

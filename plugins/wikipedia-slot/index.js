@@ -1,7 +1,8 @@
 // Wikipedia summary card, shown below results when a Wikipedia article is in
 // them. Modelled on the official GitHub slot: it keys off result URLs rather
 // than guessing from the query, so it works on any language Wikipedia.
-const UA = "degoog-wikipedia-slot/1.0";
+// Wikimedia asks for a UA that identifies the app and a way to contact its maintainer.
+const UA = "degoog-wikipedia-slot/1.0 (https://github.com/redue-wq/macrogem-web-suite)";
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 100;
 
@@ -23,13 +24,18 @@ const _plain = (s) =>
     .replace(/&#93;|&#x5d;/gi, "]")
     .replace(/<[^>]+>/g, "")
     .replace(/\[\d+\]/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
+    .replace(/&nbsp;|&#x0*a0;|&#0*160;/gi, " ")
+    // Hex and decimal numeric entities (Wikipedia uses both: "&#x20;", "&#x200b;").
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    // Zero-width spaces are invisible but break word wrapping and look like gaps.
+    .replace(/[\u200b\u200c\u200d\u2060\ufeff]/g, "")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    // &amp; last, so "&amp;#x20;" stays as the literal text "&#x20;".
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -84,31 +90,69 @@ const _summary = async (host, title, fetchFn) => {
   return d;
 };
 
+// Wikipedia infoboxes are full of nested tables (images, lists, sub-tables),
+// so a regex that stops at the first </table> cuts them short. Scan the tags
+// instead, tracking depth, and keep only the rows that belong to the infobox
+// itself.
 const _infoboxRows = (html) => {
-  const table = String(html ?? "").match(
-    /<table[^>]*class=["'][^"']*infobox[^"']*["'][^>]*>([\s\S]*?)<\/table>/i,
-  );
-  if (!table) return [];
-  const rows = [];
-  const rowRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
-  let m;
-  while ((m = rowRe.exec(table[1])) && rows.length < 12) {
-    const th = m[1].match(/<th\b[^>]*>([\s\S]*?)<\/th>/i);
-    const td = m[1].match(/<td\b[^>]*>([\s\S]*?)<\/td>/i);
-    if (!th || !td) continue;
-    const key = _plain(th[1]);
-    const value = _plain(td[1]);
-    if (key && value && key.length <= 40 && value.length <= 180) rows.push([key, value]);
+  const s = String(html ?? "");
+  const start = s.match(/<table\b[^>]*class=["'][^"']*\b(?:infobox|taxobox)\b[^"']*["'][^>]*>/i);
+  if (!start) return [];
+  const tagRe = /<(\/?)table\b[^>]*>/gi;
+  tagRe.lastIndex = start.index + start[0].length;
+  let tableDepth = 0;
+  let inner = null;
+  let t;
+  while ((t = tagRe.exec(s))) {
+    if (t[1] !== "/") {
+      tableDepth++;
+    } else if (tableDepth === 0) {
+      inner = s.slice(start.index + start[0].length, t.index);
+      break;
+    } else {
+      tableDepth--;
+    }
   }
-  return rows;
+  if (inner == null) return [];
+
+  // Walk the infobox's own rows (depth 0 relative to the infobox), skipping
+  // the rows of any nested table.
+  const rows = [];
+  const rowRe = /<(\/?)(table|tr)\b[^>]*>/gi;
+  let depth = 0;
+  let open = -1;
+  let x;
+  while ((x = rowRe.exec(inner))) {
+    const closing = x[1] === "/";
+    const name = x[2].toLowerCase();
+    if (name === "table") {
+      depth += closing ? -1 : 1;
+    } else if (depth === 0) {
+      if (!closing) open = x.index + x[0].length;
+      else if (open >= 0) {
+        const row = inner.slice(open, x.index);
+        open = -1;
+        const th = row.match(/<th\b[^>]*>([\s\S]*?)<\/th>/i);
+        const td = row.match(/<td\b[^>]*>([\s\S]*?)<\/td>/i);
+        if (th && td) {
+          const key = _plain(th[1]);
+          const value = _plain(td[1]);
+          if (key && value && key.length <= 40 && value.length <= 240) rows.push([key, value]);
+        }
+      }
+    }
+  }
+  return rows.slice(0, 30);
 };
+
 
 const _rows = async (host, title, fetchFn) => {
   const url =
     `https://${host}/w/api.php?action=parse&page=${encodeURIComponent(title)}` +
     `&prop=text&format=json&formatversion=2`;
   const res = await fetchFn(url, { headers: { Accept: "application/json", "User-Agent": UA } });
-  if (!res.ok) return [];
+  // null (not []) when the request failed, so the caller doesn't cache a missing infobox
+  if (!res.ok) return null;
   const data = await res.json();
   return _infoboxRows(data?.parse?.text);
 };
@@ -117,8 +161,8 @@ const _render = (data) => template.replace(/\{\{(\w+)\}\}/g, (_, key) => data[ke
 
 export const slot = {
   isClientExposed: false,
-  id: "redue-wikipedia-summary",
-  name: "Wikipedia Summary",
+  id: "redue-wikipedia-with-infobox",
+  name: "Wikipedia with Infobox",
   position: "knowledge-panel",
   waitForResults: true,
   description:
@@ -175,8 +219,10 @@ export const slot = {
             _rows(host, title, fetchFn),
           ]);
           if (!summary) continue;
-          entry = { summary, rows };
-          _set(key, entry);
+          entry = { summary, rows: rows ?? [] };
+          // Cache only a complete result. A throttled infobox request is retried on the next search
+          // instead of being remembered as "no infobox" for the whole cache lifetime.
+          if (rows !== null) _set(key, entry);
         } catch {
           continue;
         }
@@ -189,7 +235,7 @@ export const slot = {
       const image = showImage && signed
         ? `<a class="wiki-slot-image" href="${_esc(href)}" target="_blank" rel="noopener"><img src="${_esc(signed)}" alt="" loading="lazy"></a>`
         : "";
-      const titleHtml = `<a class="wiki-slot-title" href="${_esc(href)}" target="_blank" rel="noopener">${_esc(d.displaytitle || d.title || title)}</a>`;
+      const titleHtml = `<a class="wiki-slot-title" href="${_esc(href)}" target="_blank" rel="noopener">${_esc(_plain(d.displaytitle) || d.title || title)}</a>`;
       const subtitle = d.description ? `<div class="wiki-slot-subtitle">${_esc(d.description)}</div>` : "";
       const extract = d.extract ? `<p class="wiki-slot-extract">${_esc(d.extract)}</p>` : "";
       const rows = showInfobox ? entry.rows : [];

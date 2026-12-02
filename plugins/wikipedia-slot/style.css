@@ -1,9 +1,18 @@
+/* The theme sizes #sidebar-col narrow. While this card is in the sidebar, widen the column so
+   the infobox has room. The rule only matches when a Wikipedia card is present, so other
+   sidebar content keeps the theme's width. */
+#sidebar-col:has(.wiki-slot-result) {
+  width: 440px;
+}
+
 .wiki-slot-result {
   padding: 0;
   max-width: 100%;
   width: 100%;
   color: var(--text-primary);
   min-width: 0;
+  /* respond to the width of the panel itself, which is often a narrow sidebar */
+  container-type: inline-size;
 }
 
 .wiki-slot-card {
@@ -31,7 +40,7 @@
   font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.25;
-  color: var(--brand-blue, #4a90d9);
+  color: var(--accent, #7aa23f);
   text-decoration: none;
 }
 
@@ -89,7 +98,7 @@
 }
 
 .wiki-slot-infobox th {
-  width: 9rem;
+  width: 7.5rem;
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -97,6 +106,31 @@
 .wiki-slot-infobox td {
   color: var(--text-primary);
   overflow-wrap: anywhere;
+}
+
+/* In a narrow panel, a label column beside the value leaves the value a sliver.
+   Stack each label above its value instead. */
+@container (max-width: 360px) {
+  .wiki-slot-infobox,
+  .wiki-slot-infobox tbody,
+  .wiki-slot-infobox tr,
+  .wiki-slot-infobox th,
+  .wiki-slot-infobox td {
+    display: block;
+    width: 100%;
+  }
+
+  .wiki-slot-infobox th {
+    padding-bottom: 0;
+  }
+
+  .wiki-slot-infobox td {
+    padding-top: 0.125rem;
+  }
+
+  .wiki-slot-image {
+    width: 6.5rem;
+  }
 }
 
 .wiki-slot-source {
