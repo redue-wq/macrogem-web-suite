@@ -119,10 +119,10 @@ export const slot = {
   isClientExposed: false,
   id: "redue-wikipedia-summary",
   name: "Wikipedia Summary",
-  position: "below-results",
+  position: "knowledge-panel",
   waitForResults: true,
   description:
-    "When the results include a Wikipedia article, shows a Kagi-style summary card below them with the lead paragraph, image and infobox facts. No API key needed.",
+    "When the results include a Wikipedia article, shows a Kagi-style knowledge-panel card near the top with the lead paragraph, image and infobox facts. No API key needed.",
 
   settingsSchema: [
     {
