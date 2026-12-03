@@ -20,11 +20,18 @@ const _esc = (s) =>
 
 const _plain = (s) =>
   String(s ?? "")
+    // Wikipedia inlines TemplateStyles <style> blocks inside infobox cells; without
+    // this their CSS survives tag-stripping and shows up as text.
+    .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
+    // Keep list items and line breaks from running together ("a" + "b" -> "a, b").
+    .replace(/<br\s*\/?>/gi, ", ")
+    .replace(/<\/(?:li|p|div|dd|dt)>/gi, ", ")
     // Wikipedia encodes reference brackets as numeric entities.
     .replace(/&#91;|&#x5b;/gi, "[")
     .replace(/&#93;|&#x5d;/gi, "]")
     .replace(/<[^>]+>/g, "")
-    .replace(/\[\d+\]/g, "")
+    // Footnote markers: "[1]", "[‡ 1]", "[† 2]".
+    .replace(/\[(?:\d+|[‡†*]\s*\d+)\]/g, "")
     .replace(/&nbsp;|&#x0*a0;|&#0*160;/gi, " ")
     // Hex and decimal numeric entities (Wikipedia uses both: "&#x20;", "&#x200b;").
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
@@ -38,6 +45,10 @@ const _plain = (s) =>
     // &amp; last, so "&amp;#x20;" stays as the literal text "&#x20;".
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
+    // Collapse separators left by adjacent block elements, and drop the one that
+    // a closing </div>/</li> at the end of a value leaves behind.
+    .replace(/(?:\s*,\s*){2,}/g, ", ")
+    .replace(/^[\s,]+|[\s,]+$/g, "")
     .trim();
 
 const _articles = (results) => {
@@ -118,6 +129,34 @@ const _infoboxRows = (html) => {
   }
   if (inner == null) return [];
 
+  // Split one row into its own cells, ignoring any cells of a nested table.
+  const cellsOf = (row) => {
+    const cells = [];
+    const re = /<(\/?)(table|td|th)\b[^>]*>/gi;
+    let depth = 0;
+    let open = -1;
+    let tag = "";
+    let c;
+    while ((c = re.exec(row))) {
+      const closing = c[1] === "/";
+      const name = c[2].toLowerCase();
+      if (name === "table") {
+        depth += closing ? -1 : 1;
+      } else if (depth === 0) {
+        if (!closing) {
+          if (open < 0) {
+            open = c.index + c[0].length;
+            tag = name;
+          }
+        } else if (open >= 0 && name === tag) {
+          cells.push([tag, row.slice(open, c.index)]);
+          open = -1;
+        }
+      }
+    }
+    return cells;
+  };
+
   // Walk the infobox's own rows (depth 0 relative to the infobox), skipping
   // the rows of any nested table.
   const rows = [];
@@ -135,13 +174,18 @@ const _infoboxRows = (html) => {
       else if (open >= 0) {
         const row = inner.slice(open, x.index);
         open = -1;
-        const th = row.match(/<th\b[^>]*>([\s\S]*?)<\/th>/i);
-        const td = row.match(/<td\b[^>]*>([\s\S]*?)<\/td>/i);
-        if (th && td) {
-          const key = _plain(th[1]);
-          const value = _plain(td[1]);
-          if (key && value && key.length <= 40 && value.length <= 240) rows.push([key, value]);
-        }
+        // Standard infoboxes use <th>label</th><td>value</td>; taxonomic ones
+        // (infobox biota, taxobox) use <td>Kingdom:</td><td>Animalia</td>.
+        const cells = cellsOf(row);
+        const th = cells.find(([t]) => t === "th");
+        const tds = cells.filter(([t]) => t === "td");
+        let key = "";
+        let value = "";
+        if (th && tds.length) [key, value] = [th[1], tds[0][1]];
+        else if (tds.length === 2) [key, value] = [tds[0][1], tds[1][1]];
+        key = _plain(key).replace(/[:\s]+$/, "");
+        value = _plain(value);
+        if (key && value && key.length <= 40 && value.length <= 240) rows.push([key, value]);
       }
     }
   }
