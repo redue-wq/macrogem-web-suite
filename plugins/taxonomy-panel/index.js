@@ -15,7 +15,35 @@ const LOOSE_MIN_CONFIDENCE = 75;
 // Words that are also common non-biology search terms (programming
 // languages, brands...). A query that is exactly one of these never gets
 // a card, even when GBIF matches it perfectly.
-const DEFAULT_SKIP_TERMS = ["python", "hydra", "corona"];
+const DEFAULT_SKIP_TERMS = ["python", "hydra", "corona", "java"];
+// Closed-class English words that are also taxon names ("The", "This",
+// "May", "Do", "As", "But"). A bare search means the word, and a phrase
+// like "the wire" makes GBIF fall back to the genus of its first word.
+// Kept separate from the user skip list so saved settings cannot reintroduce
+// these false positives.
+const ALWAYS_SKIP_TERMS = new Set([
+  // Articles and demonstratives
+  "the", "a", "an", "this", "that", "these", "those",
+  // Pronouns
+  "i", "you", "he", "she", "it", "we", "they", "me", "him", "her",
+  "us", "them", "my", "your", "his", "its", "our", "their",
+  // Conjunctions and prepositions
+  "and", "but", "or", "nor", "for", "yet", "so", "if", "as", "than",
+  "of", "in", "on", "at", "by", "to", "from", "with", "without", "about",
+  "after", "before", "between", "into", "over", "under", "up", "down",
+  // Auxiliaries and modals
+  "am", "is", "are", "was", "were", "be", "been", "being",
+  "have", "has", "had", "do", "does", "did", "can", "could",
+  "will", "would", "shall", "should", "may", "might", "must",
+  // Other function words
+  "not", "no", "all", "any", "some", "more", "most", "such",
+  "very", "just", "now", "then", "there", "here", "when", "where",
+  "why", "how",
+]);
+// A degraded (HIGHERRANK) genus match is only worth a card when the genus
+// is actually well represented; below this it is a stray word that happens
+// to be a genus name.
+const DEGRADED_MIN_OCCURRENCES = 10;
 
 const apiCache = new Map();
 const cacheExpiry = new Map();
@@ -105,7 +133,10 @@ const IUCN_LABELS = {
   NE: "Not Evaluated",
 };
 
-const _skippedTerm = (term) => skipTerms.has(String(term).trim().toLowerCase());
+const _skippedTerm = (term) => {
+  const t = String(term).trim().toLowerCase();
+  return skipTerms.has(t) || ALWAYS_SKIP_TERMS.has(t);
+};
 
 // Trailing taxonomic filler words ("hydra species", "python sp.") are
 // stripped before matching: GBIF reads them as rank markers and, unable to
@@ -395,7 +426,7 @@ export const slot = {
       key: "skipTerms",
       label: "Hide for bare searches",
       type: "textarea",
-      default: "python, hydra, corona",
+      default: "python, hydra, corona, java",
       description:
         "Comma-separated words that get no card when searched alone, for names that are usually something else (like the Python programming language). Adding context brings the card back: \"python animal\" or \"hydra species\" still show it.",
     },
@@ -450,8 +481,9 @@ export const slot = {
     if (FILLER_WORDS.has(term.toLowerCase())) return { title: "", html: "" };
     // The skip list only suppresses the bare word ("python"); an explicitly
     // qualified query ("python animal", "hydra species") shows the searcher
-    // wants the organism, so it gets a card.
-    if (_skippedTerm(rawTerm)) return { title: "", html: "" };
+    // wants the organism, so it gets a card. Check the normalized term too,
+    // so "the species" is caught after filler stripping.
+    if (_skippedTerm(rawTerm) || _skippedTerm(term)) return { title: "", html: "" };
     const fillerStripped = term !== rawTerm;
 
     const fetchFn = context?.fetch || fetch;
@@ -472,7 +504,18 @@ export const slot = {
           highRank &&
           (fillerStripped || (m.canonical ?? "").toLowerCase() !== term.toLowerCase());
         const threshold = loose ? Math.max(minConfidence, LOOSE_MIN_CONFIDENCE) : minConfidence;
-        if (!tooCoarse && m.confidence >= threshold) resolved = true;
+        // GBIF parses "java reverse string" as the genus Java plus junk and falls
+        // back to the genus with high confidence. That fallback is only useful for
+        // a plausible genus + epithet attempt ("canis lupusx"): reject it when the
+        // genus is one of the skip-list words ("java tutorial") or the query has
+        // more than two words. Rejected queries still go through the exact-name
+        // and common-name lookups below ("java sparrow" finds the bird).
+        const genusFallback = m.matchType === "HIGHERRANK" && m.rank === "GENUS";
+        const junkFallback =
+          genusFallback &&
+          (term.split(/\s+/).length > 2 ||
+            _skippedTerm(m.canonical));
+        if (!tooCoarse && !junkFallback && m.confidence >= threshold) resolved = true;
       }
 
       let commonOverride = "";
@@ -526,6 +569,20 @@ export const slot = {
       const common = commonOverride || vernacular;
 
       const count = occ?.count ?? 0;
+      // A taxon with no occurrence records behind it is almost always a stray
+      // word that happens to be a genus name ("go", "go tutorial" -> genus Go),
+      // not something anyone is looking up: no card. A degraded genus match
+      // (GBIF ignored the rest of the query) needs real occurrence volume to be
+      // worth showing, not just a single museum record. Only when GBIF actually
+      // answered, so a failed request never hides a real card.
+      const degradedGenus =
+        m.matchType === "HIGHERRANK" && m.rank === "GENUS";
+      if (
+        occ &&
+        (count === 0 || (degradedGenus && count < DEGRADED_MIN_OCCURRENCES))
+      ) {
+        return { title: "", html: "" };
+      }
       const countries = (occ?.facets?.[0]?.counts ?? [])
         .slice(0, 3)
         .map((f) => _esc(f.name))

@@ -8,7 +8,7 @@
       "path": "plugins/taxonomy-panel",
       "name": "Taxonomy Panel",
       "description": "When a search query matches a taxon in the Catalogue of Life (GBIF's primary taxonomy), shows a card above results with the full classification tree, IUCN status, occurrence stats and a range map.",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "minDegoogVersion": "1.1.0"
     },
     {
