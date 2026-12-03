@@ -1,10 +1,13 @@
 // Image gate (browser side).
-// 1) hides results from blocklisted domains
-// 2) hides topic-specific engine results when a small embedding model (served from this
-//    instance, runs as WebAssembly in your browser) says the query is about another topic.
-// 3) (optional, "Max wait") skips those topic engines in the search request itself, so they
-//    are never even called for an off-topic query. The classifier gets a short time budget:
-//    if it isn't ready in time the request goes out untouched and (2) still covers it.
+// 1) weighs topic-specific engines (iNaturalist, NASA...) against the query using a small embedding
+//    model (served from this instance, runs as WebAssembly in your browser). An engine's weight is
+//    the probability its topic applies (a softmax over all topics, softness = temperature). The
+//    engine's ranking boost only applies when that is above even odds (none at 50%, full at 100%),
+//    and below "hide below" its results are hidden.
+// 2) (optional, "Max wait") skips the engines that would be hidden in the search request itself, so
+//    they are never even called. The classifier gets a short time budget: if it isn't ready in
+//    time the request goes out untouched and (1) still covers it.
+// 3) secondarily, hides results from blocklisted AI-slop domains.
 (() => {
   const ID = __PLUGIN_ID__;
   const BASE = `/api/plugin/${ID}`;
@@ -27,7 +30,8 @@
         cfg = {
           groups: c.groups || [],
           engines: c.engines || {},
-          margin: typeof c.margin === "number" ? c.margin : 0.05,
+          softness: typeof c.softness === "number" && c.softness > 0 ? c.softness : 0.03,
+          hideBelow: typeof c.hideBelow === "number" ? c.hideBelow : 0.05,
           maxWaitMs: typeof c.maxWaitMs === "number" ? c.maxWaitMs : 400,
           blocked: new Set(c.blocked || []),
         };
@@ -125,7 +129,18 @@
         await loadCfg();
         const v = await classify(q);
         verdicts.set(q, v || "failed");
-        if (v) LOG(q, "->", v.group, "margin", v.margin.toFixed(3));
+        if (v) {
+          const w = (g) => groupWeight(v, g).toFixed(2);
+          LOG(
+            q,
+            "->",
+            v.group,
+            "| scores:",
+            (v.scores || []).map((x) => `${x.name} ${x.s.toFixed(3)}`).join(", "),
+            "| weights:",
+            (v.scores || []).map((x) => `${x.name} ${w(x.name)}`).join(", "),
+          );
+        }
         return v || "failed";
       } catch (e) {
         console.warn("[image-gate] classify failed", e);
@@ -152,16 +167,83 @@
     return false;
   };
 
+  // How likely the group is to be what the query is about: a softmax over every group's similarity
+  // (including "everything else"), with softness as the temperature. A clear winner gets ~1, a
+  // near-tie splits the share, a group that is clearly behind gets ~0.
+  const groupWeight = (v, group) => {
+    if (!v || !v.scores || v.scores.length < 2) return 1;
+    const t = Math.max(cfg ? cfg.softness : 0.03, 1e-6);
+    const top = v.scores[0].s;
+    let sum = 0;
+    let mine = null;
+    for (const x of v.scores) {
+      const e = Math.exp((x.s - top) / t);
+      sum += e;
+      if (x.name === group) mine = e;
+    }
+    return mine === null ? 1 : mine / sum;
+  };
+
+  // Weight of one result. 1 if any engine that returned it isn't gated, otherwise the best
+  // weight among its gated engines. null while the query's verdict is still pending.
+  const resultWeight = (r, q) => {
+    const sources = (r.sources && r.sources.length ? r.sources : [r.source]).map((s) =>
+      String(s || "").toLowerCase(),
+    );
+    const v = verdicts.get(q);
+    let best = 0;
+    for (const s of sources) {
+      const g = cfg.engines[s];
+      if (!g || !cfg.groupNames.has(g)) return 1; // engine isn't gated
+      if (v === "failed") return 1; // model unavailable: fail open
+      if (!v || v === "pending") return null;
+      best = Math.max(best, groupWeight(v, g));
+    }
+    return best;
+  };
+
   const keep = (r, q) => {
     if (!cfg) return true;
     if (r.url && isBlocked(r.url)) return false;
-    const group = cfg.engines[String(r.source || "").toLowerCase()];
-    if (!group || !cfg.groupNames.has(group)) return true; // engine isn't gated
-    const v = verdicts.get(q);
-    if (v === "failed") return true; // model unavailable: fail open
-    if (!v || v === "pending") return false; // wait for the verdict
-    if (v.margin < cfg.margin) return true; // ambiguous query: show everything
-    return v.group === group;
+    const w = resultWeight(r, q);
+    if (w === null) return false; // wait for the verdict
+    return w >= cfg.hideBelow;
+  };
+
+  // Engine ranking multipliers (Settings > Engines > score) aren't exposed to the browser, but a
+  // result's score is position points (10 for an engine's first result) times its engine's
+  // multiplier, so the best score among an engine's own results estimates it. Topic engines are
+  // usually boosted (e.g. 6x), and that boost must fade with the model's confidence, otherwise a
+  // demoted engine still outranks everything.
+  const multipliers = new Map(); // lowercased engine name -> estimated multiplier (>= 1)
+  let multipliersAt = -1e9;
+  const refreshMultipliers = (api) => {
+    const now = performance.now();
+    if (now - multipliersAt < 50) return; // compare() is called many times per sort
+    multipliersAt = now;
+    const best = new Map();
+    for (const r of api.list()) {
+      const srcs = r.sources && r.sources.length ? r.sources : [r.source];
+      if (srcs.length !== 1) continue; // merged duplicates carry bonus points
+      const s = String(srcs[0] || "").toLowerCase();
+      best.set(s, Math.max(best.get(s) || 0, (Number(r.score) || 0) / 10));
+    }
+    multipliers.clear();
+    for (const [s, m] of best) multipliers.set(s, Math.max(m, 1));
+  };
+
+  // Effective rank score. The engine's boost (multiplier m) only applies to the extent the topic is
+  // more likely than not: strength = 2 x weight - 1, so even odds mean no boost, certainty the full
+  // one. position points x (1 + (m - 1) x strength). Off-topic or undecided engines rank like any
+  // plain engine. Falls back to plain scaling when the multiplier can't be estimated.
+  const effective = (r, q) => {
+    const score = Number(r.score) || 0;
+    const w = cfg ? resultWeight(r, q) : 1;
+    if (w === null || w >= 1) return score;
+    const srcs = r.sources && r.sources.length ? r.sources : [r.source];
+    const m = srcs.length === 1 ? multipliers.get(String(srcs[0] || "").toLowerCase()) : undefined;
+    if (m && m > 1) return (score / m) * (1 + (m - 1) * Math.max(0, 2 * w - 1));
+    return score * w;
   };
 
   async function ensure() {
@@ -179,9 +261,13 @@
       ranked = cur.search;
       api.setRanking(ID, {
         hidden: (r) => !keep(r, (api.current() || {}).query || q),
-        // Streaming places fast engines first; keep the server's score order
-        // after hiding gated engines so later, higher-scored results can rise.
-        compare: (a, b) => b.score - a.score,
+        // Streaming places fast engines first; sort by the server's score instead, scaled down for
+        // engines whose topic fits the query less well, so later results can still rise.
+        compare: (a, b) => {
+          refreshMultipliers(api);
+          const cq = (api.current() || {}).query || q;
+          return effective(b, cq) - effective(a, cq);
+        },
       });
     }
     if (Object.keys(cfg.engines).length > 0) await getVerdict(q);
@@ -235,14 +321,15 @@
       }),
     ]);
     clearTimeout(timer);
-    if (!v || v === "failed" || v.margin < c.margin) return null; // not ready / unsure: hide afterwards as before
+    if (!v || v === "failed") return null; // not ready: hide afterwards as before
     const reg = await registry();
     if (!reg) return null;
     const drop = new Set(
       reg
         .filter((e) => {
           const g = c.engines[String(e.displayName || "").toLowerCase()];
-          return g && c.groupNames.has(g) && g !== v.group;
+          // skipped only when the verdict is confident enough that the engine's results would be hidden anyway
+          return g && c.groupNames.has(g) && groupWeight(v, g) < c.hideBelow;
         })
         .map((e) => e.id),
     );

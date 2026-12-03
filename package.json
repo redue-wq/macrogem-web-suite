@@ -14,8 +14,8 @@
     {
       "path": "plugins/image-gate",
       "name": "Image Gate",
-      "description": "Hides AI-slop domains from image results, and routes topic-specific engines (iNaturalist, GBIF, NASA Images...) by embedding the query with a small model in your browser: wildlife engines only show for wildlife searches. Engines without a built-in phrase template need no configuration.",
-      "version": "1.0.0",
+      "description": "Routes topic-specific image engines (iNaturalist, GBIF, NASA Images...) by embedding the query with a small model in your browser: wildlife engines only show for wildlife searches. Secondarily, hides results from a bundled AI-slop domain list. Engines without a built-in phrase template need no configuration.",
+      "version": "1.1.0",
       "type": "command",
       "minDegoogVersion": "1.1.0"
     },

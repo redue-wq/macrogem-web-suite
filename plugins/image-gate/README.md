@@ -1,13 +1,15 @@
 # Image gate
 
-Two jobs, both on the Images tab:
+Topic-routing for specialist image engines, on the Images tab. Results from
+topic-specific engines (iNaturalist, GBIF, NASA Images...) only appear, and keep
+their ranking boost, when a small embedding model (bge-small, 34 MB, runs as
+WebAssembly **in the browser**) says the query is actually about their topic.
+Generic engines are never filtered, and ambiguous queries ("python", "apple")
+fade toward normal ranking and show everything.
 
-1. **Hides AI-slop domains** via a bundled `blocklist.txt` (plus user additions in settings).
-2. **Topic-routing for specialist engines** — results from topic-specific engines
-   (iNaturalist, GBIF, NASA Images...) only appear when a small embedding model
-   (bge-small, 34 MB, runs as WebAssembly **in the browser**) says the query is
-   actually about their topic. Generic engines are never filtered, and ambiguous
-   queries ("python", "apple") fall through a confidence margin and show everything.
+Secondarily, it hides results from a bundled list of AI-slop domains, plus any
+extra domains you add in settings. This part is independent of the classifier
+and applies to every image result.
 
 ## Why browser-side
 
@@ -34,12 +36,12 @@ Pinned versions: transformers.js 4.3.2, onnxruntime-web 1.31.0-dev.20260914
   engine without a template and without examples is dropped.
 - **Everything else** — phrases for non-topic searches; the topics compete
   against this group. Empty → built-in general-image default set.
-- **Confidence margin** — how much closer the best topic must be than the
-  runner-up before anything is hidden (default 0.05).
-- **Max wait before searching (ms)** — when the query is clearly about another topic,
-  topic engines (iNaturalist, GBIF, NASA...) are left out of the search request, so they
-  are never called. The search waits at most this long for the classifier; if it isn't
-  ready, the search goes out unchanged and results are hidden afterwards as before.
-  `0` turns skipping off (default 400). The model is preloaded in the background, but
-  only after the Images tab has been used once.
-- **Extra blocked domains** — one per line, added to the bundled blocklist.
+- **Uncertainty softness** — temperature of the softmax over topic scores:
+  lower decides sooner, higher stays undecided longer (default 0.03).
+- **Hide below weight** — hide a topic engine's results once its weight falls
+  under this; `0` never hides (default 0.05).
+- **Max wait before searching (ms)** — skip engines that would be hidden in the
+  search request itself, waiting at most this long for the classifier; `0`
+  disables skipping (default 400).
+- **Extra blocked domains** — one domain per line, added to the bundled AI-slop
+  blocklist. Subdomains are included.

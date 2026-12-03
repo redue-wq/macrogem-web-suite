@@ -1,5 +1,6 @@
-// Image gate: hides AI-slop domains, and hides results from topic-specific engines
-// (iNaturalist, NASA...) when the query is clearly about something else.
+// Image gate: routes results from topic-specific engines (iNaturalist, NASA...)
+// by whether the query is about their topic. Secondarily, it hides results from
+// a bundled AI-slop domain list.
 // Routing runs in the browser with a small ONNX embedding model (served from ./vendor).
 // This file serves config, the vendored runtime/model files, and the blocklist.
 
@@ -29,13 +30,15 @@ const DEFAULT_TOPICS = [
   { engines: "NASA Images", phrases: "" },
 ];
 const DEFAULT_OTHER =
-  "a city or country or landmark; a food or dish; a product or vehicle; a painting or artwork or drawing; a video game or fictional character; a person or clothing; a room, building or interior design; a landscape or beach or weather; a car; a smartphone or gadget; a movie or tv show; a celebrity or musician; a sports team or athlete; a name of a person or a politician; furniture; a logo or brand; an anime or cartoon character; a meme; a drink or cocktail; a famous building; a street or neighborhood; a flag or map; jewelry or fashion; a tool or machine; a school or office; best image search engines; linux latest version; how to do something in a programming language; cheese, yogurt, milk or butter; bread, pastry or cake; coffee, tea or a drink; a meal on a plate; a dessert or sweet; meat or seafood dish; a mountain or a plain";
-const DEFAULT_MARGIN = 0.05;
+  "a city or country or landmark; a food or dish; a product or vehicle; a painting or artwork or drawing; a video game or fictional character; a person or clothing; a room, building or interior design; a landscape or beach or weather; a car; a smartphone or gadget; a movie or tv show; a celebrity or musician; a sports team or athlete; a name of a person or a politician; furniture; a logo or brand; an anime or cartoon character; a meme; a drink or cocktail; a famous building; a street or neighborhood; a flag or map; jewelry or fashion; a tool or machine; a school or office; best image search engines; linux latest version; how to do something in a programming language; cheese, yogurt, milk or butter; bread, pastry or cake; coffee, tea or a drink; a meal on a plate; a dessert or sweet; meat or seafood dish; a mountain or a plain; water; a glass of water; a lake or a river; the ocean or the sea; rain; a waterfall; ice or snow; a wave; a liquid; a chemical element or molecule; a science diagram";
+const DEFAULT_SOFTNESS = 0.03;
+const DEFAULT_HIDE_BELOW = 0.05;
 const DEFAULT_MAX_WAIT_MS = 400;
 
 let groups = [];
 let engineGroup = {};
-let margin = DEFAULT_MARGIN;
+let softness = DEFAULT_SOFTNESS;
+let hideBelow = DEFAULT_HIDE_BELOW;
 let maxWaitMs = DEFAULT_MAX_WAIT_MS;
 let extraBlocked = new Set();
 let blocked = new Set();
@@ -108,7 +111,7 @@ const json = (obj) =>
 export default {
   name: "Image gate",
   description:
-    "Hides AI-slop domains from image results, and hides topic-specific engines (iNaturalist, NASA...) when the query is clearly about something else.",
+    "Routes results from topic-specific image engines (iNaturalist, NASA...) by whether the query is actually about their topic. It also hides results from a bundled AI-slop domain list.",
 
   // degoog only loads a plugin's script.js and settings once it registers as a command,
   // so this is a no-op bang. The real work is in script.js and the routes below.
@@ -141,11 +144,18 @@ export default {
         "Examples of searches that belong to none of the topics above (places, food, products, art...), separated by ; . This is what a topic competes against.",
     },
     {
-      key: "margin",
-      label: "Confidence margin",
+      key: "softness",
+      label: "Uncertainty softness",
       type: "number",
       description:
-        "How much closer the best group must be than the runner-up before anything is hidden. Ambiguous words (python, apple, java) fall under this and show everything. Default 0.05.",
+        "How sure the model has to be before a topic engine gets its ranking boost. Each topic gets a weight = the probability it applies (a softmax over all topics, this value is the temperature): a clear winner is near 1, a near-tie splits the share, a topic that is clearly behind is near 0. An engine's ranking multiplier (Settings > Engines > score) only applies when its weight is above 50%: none at even odds, the full value at certainty. Below that it ranks like any plain engine. Lower = decides sooner, higher = stays undecided longer. Default 0.03.",
+    },
+    {
+      key: "hideBelow",
+      label: "Hide below weight",
+      type: "number",
+      description:
+        "Once an engine's weight falls under this, its results are hidden, and with a Max wait set the engine is not even called. Above it the results stay and rank by the faded boost. 0 never hides. Default 0.05.",
     },
     {
       key: "maxWaitMs",
@@ -158,7 +168,7 @@ export default {
       key: "extraBlocked",
       label: "Extra blocked domains",
       type: "textarea",
-      description: "One domain per line, added to the bundled AI blocklist. Subdomains are included.",
+      description: "Secondary to routing: one domain per line, added to the bundled AI-slop blocklist. Subdomains are included.",
     },
   ],
 
@@ -190,9 +200,8 @@ export default {
       .filter((x) => x.engines.length && x.phrases.length);
 
     // Rows whose phrase sets ended up identical (e.g. the settings UI split
-    // one topic across several engine rows) must share a single group: the
-    // margin test compares best vs runner-up, and duplicate groups make the
-    // gap zero, disabling hiding entirely.
+    // one topic across several engine rows) are merged into a single group,
+    // so their engines are weighted as one topic.
     const merged = [];
     const byPhrases = new Map();
     for (const x of topics) {
@@ -218,8 +227,11 @@ export default {
       for (const e of x.engines) engineGroup[e.toLowerCase()] = `topic${i}`;
     });
 
-    const m = parseFloat(settings?.margin);
-    margin = Number.isFinite(m) && m >= 0 ? m : DEFAULT_MARGIN;
+    const s = parseFloat(settings?.softness);
+    softness = Number.isFinite(s) && s > 0 ? s : DEFAULT_SOFTNESS;
+
+    const h = parseFloat(settings?.hideBelow);
+    hideBelow = Number.isFinite(h) && h >= 0 ? h : DEFAULT_HIDE_BELOW;
 
     const w = parseInt(settings?.maxWaitMs, 10);
     maxWaitMs = Number.isFinite(w) && w >= 0 ? w : DEFAULT_MAX_WAIT_MS;
@@ -241,7 +253,8 @@ export default {
         return json({
           groups,
           engines: engineGroup,
-          margin,
+          softness,
+          hideBelow,
           maxWaitMs,
           blocked: [...blocked, ...extraBlocked],
         });
