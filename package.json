@@ -5,18 +5,6 @@
   "author": "redue-wq",
   "plugins": [
     {
-      "path": "plugins/deep-ai-summary",
-      "name": "Deep AI Summary",
-      "description": "AI summary panel with full-page fetching: the top results' pages are fetched server side and offered to the model as primary evidence, with per-page caps, timeouts and an optional external extractor. Forked from the official AI Summary plugin; also adds a custom panel title and max-sources setting.",
-      "version": "1.0.0",
-      "type": "slot",
-      "minDegoogVersion": "1.1.0",
-      "legacyIds": [
-        "redue-deeppy-summary-slot",
-        "deeppy-summary-slot"
-      ]
-    },
-    {
       "path": "plugins/taxonomy-panel",
       "name": "Taxonomy Panel",
       "description": "When a search query matches a taxon in the Catalogue of Life (GBIF's primary taxonomy), shows a card above results with the full classification tree, IUCN status, occurrence stats and a range map.",
