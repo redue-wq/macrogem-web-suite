@@ -55,7 +55,7 @@
       "path": "engines/inaturalist-images",
       "name": "iNaturalist",
       "description": "Species photos from iNaturalist observations, with taxon names, observer and research-grade info, on the Images tab or with !nat.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "minDegoogVersion": "1.1.0"
     },
     {

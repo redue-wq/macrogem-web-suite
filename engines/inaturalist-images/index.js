@@ -1,6 +1,7 @@
 import { buildHeaders, buildResolveUrl, buildSearchUrl } from "./request.js";
 import { parseItems } from "./parse.js";
 import { covers, headMatches, matchedExactly, splitWords } from "./const/text.js";
+import { SETTINGS_SCHEMA } from "./settings.js";
 
 export { filters } from "./const/filters.js";
 
@@ -18,6 +19,17 @@ export default class InaturalistImagesEngine {
   isClientExposed = false;
   name = "iNaturalist";
   bangShortcut = "nat";
+  settingsSchema = SETTINGS_SCHEMA;
+
+  quality = "any";
+  evidence = "any";
+  lifeStatus = "any";
+
+  configure(settings) {
+    if (typeof settings?.quality === "string") this.quality = settings.quality;
+    if (typeof settings?.evidence === "string") this.evidence = settings.evidence;
+    if (typeof settings?.lifeStatus === "string") this.lifeStatus = settings.lifeStatus;
+  }
 
   // query -> taxon id | null ("not resolvable, use text search")
   _resolutions = new Map();
@@ -116,7 +128,7 @@ export default class InaturalistImagesEngine {
     try {
       const taxonId = await this._resolveTaxon(query, doFetch, context);
       if (taxonId === "none") return [];
-      const response = await doFetch(buildSearchUrl(query, page, taxonId), {
+      const response = await doFetch(buildSearchUrl(query, page, taxonId, { quality: this.quality, evidence: this.evidence, lifeStatus: this.lifeStatus }), {
         headers: buildHeaders(context),
       });
       context?.sentinel?.(response, this.name);
