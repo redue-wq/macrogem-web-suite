@@ -18,7 +18,7 @@
   const LOG = (...a) => console.debug("[domain-groups]", ...a);
 
   const CLASSES = ["hg-head", "hg-has-kids", "hg-child", "hg-last", "hg-hidden"];
-  let cfg = { maxChildren: 5, exclude: [] };
+  let cfg = { maxChildren: 5, exclude: [], nearTop: 4 };
   let cfgPromise = null;
   let cfgLoaded = false;
   let observed = null;
@@ -29,6 +29,7 @@
       .then((c) => {
         cfg = {
           maxChildren: Number.isFinite(c.maxChildren) ? c.maxChildren : 5,
+          nearTop: Number.isFinite(c.nearTop) ? c.nearTop : 4,
           exclude: Array.isArray(c.exclude) ? c.exclude : [],
         };
         cfgLoaded = true;
@@ -48,6 +49,10 @@
   };
 
   const excluded = (host) => cfg.exclude.some((d) => host === d || host.endsWith(`.${d}`));
+
+  // How many engines returned a result. degoog renders one engine tag per engine in each row.
+  const engineCount = (item) =>
+    Math.max(1, item.querySelectorAll(".result-engines .result-engine-tag").length);
 
   // Same search with " site:host" appended (any earlier site: filter replaced), page reset.
   const moreHref = (host) => {
@@ -80,7 +85,7 @@
     const counts = new Map(); // host -> rows placed
     const overflow = new Map(); // host -> results collapsed into the "more" link
 
-    for (const el of kids) {
+    for (const [i, el] of kids.entries()) {
       const host = el.classList.contains("result-item") ? hostOf(el) : "";
       if (!host || excluded(host)) {
         out.push(el);
@@ -95,7 +100,9 @@
         out.push(el);
         continue;
       }
-      if (counts.get(host) >= cfg.maxChildren) {
+      // A repeat from a site gets a row only if several engines returned it, or it ranks near the top.
+      const earnsRow = engineCount(el) >= 2 || i < cfg.nearTop;
+      if (!earnsRow || counts.get(host) >= cfg.maxChildren) {
         el.classList.add("hg-hidden");
         overflow.set(host, overflow.get(host) + 1);
         out.push(el);

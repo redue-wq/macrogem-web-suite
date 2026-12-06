@@ -5,7 +5,7 @@
 // the plugin (degoog only loads script/style/settings for plugins that register a command)
 // and serves the settings to script.js.
 
-const DEFAULTS = { maxChildren: 5, exclude: [] };
+const DEFAULTS = { maxChildren: 5, exclude: [], nearTop: 4 };
 
 let cfg = { ...DEFAULTS };
 
@@ -38,12 +38,21 @@ export default {
       description:
         "One domain per line (example.com). Subdomains are included. Results from these sites are always listed on their own.",
     },
+    {
+      key: "nearTop",
+      label: "Single-engine rows only in the top N",
+      type: "number",
+      description:
+        "A result from a site that only one engine returned is shown as an extra row only if it ranks in the top N (default 4). Results that more than one engine returned can show anywhere. 0 means only multi-engine results get rows.",
+    },
   ],
 
   configure(settings) {
     const n = parseInt(settings?.maxChildren, 10);
+    const top = parseInt(settings?.nearTop, 10);
     cfg = {
       maxChildren: Number.isFinite(n) && n >= 0 ? n : DEFAULTS.maxChildren,
+      nearTop: Number.isFinite(top) && top >= 0 ? top : DEFAULTS.nearTop,
       exclude: String(settings?.exclude || "")
         .split(/[\n,]/)
         .map((l) => l.trim().toLowerCase().replace(/^www\./, ""))

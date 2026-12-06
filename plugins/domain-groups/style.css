@@ -68,11 +68,15 @@
   text-overflow: ellipsis;
 }
 
-/* rows show only title + one-line snippet */
+/* rows show title + one-line snippet, with engine tags kept so you can see what backed each result */
 #results-list .hg-child .result-url-row,
-#results-list .hg-child .result-thumbnail-wrap,
-#results-list .hg-child .result-engines {
+#results-list .hg-child .result-thumbnail-wrap {
   display: none;
+}
+
+#results-list .hg-child .result-engines {
+  margin-top: 4px;
+  font-size: 11px;
 }
 
 /* "More results from site »" sits inside the last row, under its closing line */
