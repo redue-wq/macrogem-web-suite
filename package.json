@@ -64,6 +64,13 @@
       "description": "Royalty-free images from Pixabay on the Images tab or with !pixabay. Contributor credit and a link back to Pixabay on every result; requires a free API key from your Pixabay account.",
       "version": "1.0.0",
       "minDegoogVersion": "1.1.0"
+    },
+    {
+      "path": "engines/rightdao",
+      "name": "Right Dao",
+      "description": "Right Dao web search, scraped from rightdao.com. Fast, with its own index. Its results appear to stop around late 2023, and its owners are not publicly identified.",
+      "version": "1.0.0",
+      "minDegoogVersion": "1.1.0"
     }
   ],
   "themes": [
