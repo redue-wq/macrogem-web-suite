@@ -56,6 +56,10 @@ Species photos from iNaturalist observations, with taxon names, observer and res
 
 Royalty-free images from Pixabay on the Images tab or with `!pixabay`. Requires a free API key from your [Pixabay account](https://pixabay.com/api/docs/), entered in Settings > Engines > Pixabay. Settings for image type, orientation, safe search, results per page and lightbox image size. AI-generated images are hidden by default with a tag-based filter (Pixabay's API has no AI flag), toggleable in settings. Every result credits the contributor and links back to its Pixabay page, as asked by the Pixabay API guidelines; responses are cached for 23 hours.
 
+## Right Dao — `engines/rightdao`
+
+Right Dao web search, scraped from `rightdao.com`. Fast, with its own index. Its results appear to stop around late 2023, and its owners are not publicly identified. Use it with `!rdao` as a second opinion. No key needed.
+
 ## Bong — `themes/bong`
 
 - Bong theme.
