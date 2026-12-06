@@ -18,6 +18,8 @@ Across 26 queries on political, election, and health topics, its results leaned 
 
 Its index appears to stop around late 2023. In testing, none of the dated results came from 2024 or later, so searches about recent events or products can return outdated pages. Very short or ambiguous queries can also fail: "Shen Yun" returned pages about Chen Yun, while "Shen Yun Performing Arts" worked. It is strongest on historical and general questions, so it works best as a second opinion next to your other engines, with recent queries going to them.
 
+Right Dao describes itself as an independent search engine that doesn't track searches, collect or sell personal data, or censor results. These are the site's own claims, which we haven't verified.
+
 Its owners have not been publicly identified, and there is little independent reporting about it. When asked how it earns money, its operators said it has no monetization for now because its costs are manageable. Its search pages match an Epoch Times–hosted search site, and The Epoch Times has indirect ties to the Falun Gong movement.
 
 ## Transport
