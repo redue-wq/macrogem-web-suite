@@ -62,7 +62,7 @@ Right Dao web search, scraped from `rightdao.com`. Fast, with its own index. Its
 
 ## Yep — `engines/yep`
 
-Yep web search, scraped from `yep.com`'s `/web/v1/search` JSON endpoint. No key needed. Bang: `!yep`. Defaults to the built-in `curl-impersonate` transport because Cloudflare challenges plain requests. Returns up to 20 results on page 1; safe search and time filters are not exposed by the endpoint.
+Yep is an engine with its own index and it is made by the Search engine optimization company Ahrefs. Scraped from `yep.com`'s `/web/v1/search` JSON endpoint. No key needed. Bang: `!yep`. Defaults to the built-in `curl-impersonate` transport because Cloudflare challenges plain requests. Returns up to 20 results on page 1; safe search and time filters are not exposed by the endpoint.
 
 <div align="center">
     <img width="165" src="./engines/yep/screenshots/1.webp" />
