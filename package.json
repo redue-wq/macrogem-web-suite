@@ -71,6 +71,13 @@
       "description": "Right Dao web search, scraped from rightdao.com. Fast, with its own index. Its results appear to stop around late 2023, and its owners are not publicly identified.",
       "version": "1.0.0",
       "minDegoogVersion": "1.1.0"
+    },
+    {
+      "path": "engines/yep",
+      "name": "Yep",
+      "description": "Yep web search, scraped from yep.com. Uses the JSON endpoint behind the Yep search page; needs no key. Uses the built-in curl-impersonate transport because Cloudflare challenges plain requests.",
+      "version": "1.0.0",
+      "minDegoogVersion": "1.1.0"
     }
   ],
   "themes": [

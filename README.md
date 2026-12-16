@@ -60,6 +60,14 @@ Royalty-free images from Pixabay on the Images tab or with `!pixabay`. Requires 
 
 Right Dao web search, scraped from `rightdao.com`. Fast, with its own index. Its results appear to stop around late 2023, and its owners are not publicly identified. Use it with `!rdao` as a second opinion. No key needed.
 
+## Yep — `engines/yep`
+
+Yep web search, scraped from `yep.com`'s `/web/v1/search` JSON endpoint. No key needed. Bang: `!yep`. Defaults to the built-in `curl-impersonate` transport because Cloudflare challenges plain requests. Returns up to 20 results on page 1; safe search and time filters are not exposed by the endpoint.
+
+<div align="center">
+    <img width="165" src="./engines/yep/screenshots/1.webp" />
+</div>
+
 ## Bong — `themes/bong`
 
 - Bong theme.
