@@ -18,9 +18,15 @@ Across 26 queries on political, election, and health topics, its results leaned 
 
 Its index appears to stop around late 2023. In testing, none of the dated results came from 2024 or later, so searches about recent events or products can return outdated pages. Very short or ambiguous queries can also fail: "Shen Yun" returned pages about Chen Yun, while "Shen Yun Performing Arts" worked. It is strongest on historical and general questions, so it works best as a second opinion next to your other engines, with recent queries going to them.
 
-Right Dao describes itself as an independent search engine that doesn't track searches, collect or sell personal data, or censor results. These are the site's own claims, which we haven't verified.
+Right Dao describes itself as an independent search engine that doesn't track searches, collect or sell personal data, or censor results. These are the site's own claims, which we haven't verified. Its Terms of Service (`/search/tos`) also contain internal contradictions—for example, claiming zero IP tracking or data collection in Section 1 while telling non-U.S. users their data is transferred and processed in the United States, and using recycled user-generated-content boilerplate.
 
-Its owners have not been publicly identified, and there is little independent reporting about it. When asked how it earns money, its operators said it has no monetization for now because its costs are manageable. Its search pages match an Epoch Times–hosted search site, and The Epoch Times has indirect ties to the Falun Gong movement.
+### Operators & infrastructure
+
+Right Dao does not name an operator on its `/search/about` or Terms of Service pages, and when asked how it earns money, its operators said it has no monetization for now because its costs are manageable. However, public network, backend, and tax records link it to the **Dynaweb Foundation** and **Epoch Media Group** ecosystem:
+
+- **IP / ASN chain:** `rightdao.com` (`64.62.202.94`) sits in a `/27` block held in ARIN by **Century Data Service, Inc.** (`AS27291`), a New York corporation that shares a Middletown, NY PO box with the foundation. Hurricane Electric's downstream `rwhois` record for the same subnet assigns the customer contact to **Dynaweb Foundation** (EIN `36-4489245`).
+- **Backend match:** Right Dao shares the same search API endpoint (`/customsearch/eet/search`) and session cookie pattern (`expand=2; sfmk=32`) as `search-e1.theepochtimes.com` (*The Epoch Times*).
+- **Funding context:** IRS Form 990-PF filings show Dynaweb Foundation's unpaid officers (**Peter Li** and **Chungeng "Bill" Xia**) hold roles at **Fei Tian College** and **Dynamic Internet Technology (DynaWeb)**. Public grant records show a $150,000 grant from **Friends of Falun Gong** (FY2022) and grants from Dynaweb Foundation to **Sound of Hope Radio Network** ($62,000, 2022) and **Fei Tian College** ($15,000, 2021). In FY2024–FY2025, the foundation reported ~$87k–$97k/year in qualifying distributions with $0 in itemized grants; what those expenses cover is not itemized in public summaries.
 
 ## Transport
 
