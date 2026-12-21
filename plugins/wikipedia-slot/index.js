@@ -23,6 +23,8 @@ const _plain = (s, list = true) =>
     // Wikipedia inlines TemplateStyles <style> blocks inside infobox cells; without
     // this their CSS survives tag-stripping and shows up as text.
     .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
+    // Hidden machine-readable dates (display:none), invisible on the real page.
+    .replace(/<span[^>]*display:\s*none[^>]*>(?:<span[^>]*>[^<]*<\/span>|[^<])*<\/span>/gi, "")
     // Keep list items and line breaks from running together ("a" + "b" -> "a, b").
     .replace(/<br\s*\/?>/gi, list ? ", " : " ")
     .replace(/<\/(?:li|p|div|dd|dt)>/gi, list ? ", " : " ")
