@@ -18,14 +18,14 @@ const _esc = (s) =>
     ? s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
     : "";
 
-const _plain = (s) =>
+const _plain = (s, list = true) =>
   String(s ?? "")
     // Wikipedia inlines TemplateStyles <style> blocks inside infobox cells; without
     // this their CSS survives tag-stripping and shows up as text.
     .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
     // Keep list items and line breaks from running together ("a" + "b" -> "a, b").
-    .replace(/<br\s*\/?>/gi, ", ")
-    .replace(/<\/(?:li|p|div|dd|dt)>/gi, ", ")
+    .replace(/<br\s*\/?>/gi, list ? ", " : " ")
+    .replace(/<\/(?:li|p|div|dd|dt)>/gi, list ? ", " : " ")
     // Wikipedia encodes reference brackets as numeric entities.
     .replace(/&#91;|&#x5b;/gi, "[")
     .replace(/&#93;|&#x5d;/gi, "]")
@@ -183,7 +183,7 @@ const _infoboxRows = (html) => {
         let value = "";
         if (th && tds.length) [key, value] = [th[1], tds[0][1]];
         else if (tds.length === 2) [key, value] = [tds[0][1], tds[1][1]];
-        key = _plain(key).replace(/[:\s]+$/, "");
+        key = _plain(key, false).replace(/[:\s]+$/, "");
         value = _plain(value);
         if (key && value && key.length <= 40 && value.length <= 240) rows.push([key, value]);
       }
