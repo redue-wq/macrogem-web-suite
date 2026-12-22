@@ -69,7 +69,7 @@
       "path": "engines/rightdao",
       "name": "Right Dao",
       "description": "Right Dao web search, scraped from rightdao.com. Small independent index, dated for recent events. See the README for infrastructure and ownership notes.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "minDegoogVersion": "1.1.0"
     },
     {
