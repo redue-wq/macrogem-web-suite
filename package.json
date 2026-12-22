@@ -68,7 +68,7 @@
     {
       "path": "engines/rightdao",
       "name": "Right Dao",
-      "description": "Right Dao web search, scraped from rightdao.com. Fast, with its own index. Its results appear to stop around late 2023, and its owners are not publicly identified.",
+      "description": "Right Dao web search, scraped from rightdao.com. Small independent index, dated for recent events. See the README for infrastructure and ownership notes.",
       "version": "1.0.0",
       "minDegoogVersion": "1.1.0"
     },
